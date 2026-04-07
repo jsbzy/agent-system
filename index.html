@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Agent System — BZY Design</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0A0A;
+      --text: #FAFAFA;
+      --muted: #706F6D;
+      --dim: #4A4946;
+      --accent: #C8FF3E;
+      --surface: #141413;
+      --border: #1E1E1C;
+      --border-h: #2A2A28;
+      --font: 'JetBrains Mono', monospace;
+      --tight: 16px;
+      --std: 24px;
+      --loose: 40px;
+      --section: 80px;
+      --mx: clamp(40px, 10vw, 160px);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    .page { max-width: 1200px; margin: 0 auto; padding: 80px var(--mx) 120px; }
+    .label { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .label.a { color: var(--accent); }
+    .divider { height: 1px; background: var(--border); margin: var(--section) 0; }
+
+    /* Hero */
+    .hero { margin-bottom: var(--section); }
+    .hero-label { margin-bottom: 20px; }
+    .hero h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: var(--std); }
+    .hero h1 span { color: var(--accent); }
+    .hero-sub { font-size: 16px; color: var(--muted); line-height: 1.6; max-width: 620px; }
+    .hero-meta { display: flex; gap: var(--loose); margin-top: var(--loose); }
+    .meta-item { display: flex; flex-direction: column; gap: 4px; }
+    .meta-value { font-size: 28px; font-weight: 600; line-height: 1.2; }
+    .meta-value.a { color: var(--accent); }
+
+    /* Section */
+    .sh { margin-bottom: var(--loose); }
+    .sh h2 { font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; margin-top: 8px; }
+
+    /* Architecture */
+    .arch { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: var(--loose); margin-bottom: var(--section); }
+    .arch-t { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: var(--std); }
+    .arch-layers { display: flex; flex-direction: column; gap: 2px; }
+    .arch-l { display: grid; grid-template-columns: 140px 1fr; gap: var(--std); padding: 14px 20px; border-radius: 4px; align-items: center; }
+    .arch-l:nth-child(1) { background: rgba(200,255,62,0.06); }
+    .arch-l:nth-child(2) { background: rgba(200,255,62,0.04); }
+    .arch-l:nth-child(3) { background: rgba(200,255,62,0.025); }
+    .arch-l:nth-child(4) { background: rgba(200,255,62,0.015); }
+    .arch-l-n { font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+    .arch-l-d { font-size: 13px; color: var(--muted); }
+    .arch-l-d code { color: var(--text); font-size: 12px; }
+
+    /* System Grid */
+    .sg { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--std); margin-bottom: var(--section); }
+    .sc { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: var(--std); display: flex; flex-direction: column; gap: var(--tight); }
+    .sc-h { display: flex; justify-content: space-between; align-items: center; }
+    .sc-title { font-size: 16px; font-weight: 600; }
+    .sc-count { font-size: 12px; color: var(--accent); background: rgba(200,255,62,0.08); padding: 2px 8px; border-radius: 3px; }
+    .sc-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .sl { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .sl li { font-size: 13px; display: flex; gap: 10px; align-items: baseline; }
+    .sl li::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 7px; }
+    .sl .d { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
+
+    /* Copy Button */
+    .copy-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 12px; padding: 6px 12px;
+      font-family: var(--font); font-size: 11px; font-weight: 500;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--muted); background: transparent;
+      border: 1px solid var(--border); border-radius: 4px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .copy-btn:hover { color: var(--accent); border-color: var(--border-h); }
+    .copy-btn.copied { color: var(--accent); border-color: rgba(200,255,62,0.3); }
+    .copy-btn svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Code Drawer */
+    .drawer { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+    .drawer.open { max-height: 2000px; }
+    .drawer pre {
+      margin-top: 12px; padding: 16px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+      font-family: var(--font); font-size: 12px; line-height: 1.6;
+      color: var(--muted); overflow-x: auto; white-space: pre;
+    }
+    .drawer pre .k { color: var(--accent); }
+    .drawer pre .s { color: #A8C97A; }
+    .drawer pre .c { color: var(--dim); }
+
+    /* Principles */
+    .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--std); margin-bottom: var(--section); }
+    .pr { padding: var(--std); border-left: 2px solid var(--border); }
+    .pr-t { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .pr-d { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    /* Steal This */
+    .prompts { display: flex; flex-direction: column; gap: 16px; margin-bottom: var(--section); }
+    .prompt-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 20px var(--std); display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.15s;
+    }
+    .prompt-card:hover { border-color: var(--border-h); }
+    .prompt-card-header { display: flex; justify-content: space-between; align-items: start; gap: var(--tight); }
+    .prompt-card-title { font-size: 14px; font-weight: 600; }
+    .prompt-card-desc { font-size: 13px; color: var(--muted); line-height: 1.5; max-width: 700px; }
+    .prompt-code {
+      padding: 14px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+      font-family: var(--font); font-size: 12px; line-height: 1.5; color: var(--text);
+      white-space: pre-wrap; word-break: break-word; position: relative;
+    }
+    .prompt-copy {
+      position: absolute; top: 10px; right: 10px;
+      padding: 4px 8px; font-family: var(--font); font-size: 10px; font-weight: 500;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--muted); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 3px; cursor: pointer; transition: all 0.15s;
+    }
+    .prompt-copy:hover { color: var(--accent); border-color: var(--border-h); }
+    .prompt-copy.copied { color: var(--accent); border-color: rgba(200,255,62,0.3); }
+
+    /* Timeline */
+    .tl { position: relative; }
+    .tl::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--border); }
+    .day { position: relative; padding-left: var(--loose); margin-bottom: var(--section); }
+    .day:last-child { margin-bottom: 0; }
+    .day::before { content: ''; position: absolute; left: -4px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
+    .day-date { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+    .day-sum { font-size: 14px; color: var(--muted); margin-bottom: var(--std); max-width: 720px; }
+    .items { display: flex; flex-direction: column; gap: 10px; }
+    .item { display: grid; grid-template-columns: 8px 1fr auto; gap: 0 var(--tight); align-items: start; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; transition: border-color 0.15s; }
+    .item:hover { border-color: var(--border-h); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 6px; }
+    .dot.done { background: var(--accent); }
+    .dot.pending { background: var(--muted); }
+    .dot.watching { background: #7A7A3A; }
+    .ib { display: flex; flex-direction: column; gap: 3px; }
+    .it { font-size: 13px; font-weight: 500; }
+    .id { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .tag { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 7px; border-radius: 3px; white-space: nowrap; align-self: start; margin-top: 2px; }
+    .tag.done { color: #0A0A0A; background: var(--accent); }
+    .tag.pending { color: var(--muted); border: 1px solid var(--border-h); }
+    .tag.watching { color: #B0A850; border: 1px solid #2A2A1C; }
+
+    /* Legend + Footer */
+    .legend { display: flex; gap: var(--std); margin-top: var(--section); padding-top: var(--std); border-top: 1px solid var(--border); }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .legend-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .footer { margin-top: var(--loose); font-size: 12px; color: var(--dim); display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--tight); }
+    .footer a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--border); transition: color 0.15s, border-color 0.15s; }
+    .footer a:hover { color: var(--text); border-color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="label hero-label">BZY Design</div>
+      <h1>The Agent<br><span>System</span></h1>
+      <p class="hero-sub">
+        A solo designer's Claude Code infrastructure,<br>
+        documented as it evolves. Hooks, skills, subagents,<br>
+        and the philosophy that wires them together.
+      </p>
+      <div class="hero-meta">
+        <div class="meta-item">
+          <div class="meta-value a">14</div>
+          <div class="label">Shipped</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-value">6</div>
+          <div class="label">Pending</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-value">5</div>
+          <div class="label">Days</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="divider"></div>
+
+    <!-- THE SYSTEM -->
+    <section>
+      <div class="sh">
+        <div class="label a">Current State</div>
+        <h2>The System</h2>
+      </div>
+
+      <div class="arch">
+        <div class="arch-t">Context Architecture</div>
+        <div class="arch-layers">
+          <div class="arch-l"><div class="arch-l-n">Layer 0</div><div class="arch-l-d"><code>~/.claude/CLAUDE.md</code> &mdash; Global identity, design philosophy, review protocol. Loaded every session.</div></div>
+          <div class="arch-l"><div class="arch-l-n">Layer 1</div><div class="arch-l-d"><code>project/CLAUDE.md</code> &mdash; Project-specific build instructions, deployment config, dependencies.</div></div>
+          <div class="arch-l"><div class="arch-l-n">Layer 2</div><div class="arch-l-d"><code>project/DESIGN.md</code> &mdash; Visual language: colors, typography, components, spacing. Overrides house defaults.</div></div>
+          <div class="arch-l"><div class="arch-l-n">Layer 3</div><div class="arch-l-d"><code>~/.claude/skills/</code> &mdash; Domain-specific workflows. Loaded on demand by trigger or slash command.</div></div>
+        </div>
+      </div>
+
+      <div class="sg">
+
+        <!-- Hooks Card -->
+        <div class="sc" id="hooks-card">
+          <div class="sc-h"><div class="sc-title">Hooks</div><div class="sc-count">6 active</div></div>
+          <div class="sc-desc">Deterministic gates that fire on lifecycle events. Converts soft rules into hard enforcement.</div>
+          <ul class="sl">
+            <li><div>block-dangerous.sh<span class="d">PreToolUse / Bash &mdash; blocks rm -rf, force push, reset --hard</span></div></li>
+            <li><div>Sensitive file blocker<span class="d">PreToolUse / Edit|Write &mdash; denies .env, .local, credentials, secrets</span></div></li>
+            <li><div>check-design-md.sh<span class="d">PreToolUse / Edit|Write &mdash; reminds to read DESIGN.md before edits</span></div></li>
+            <li><div>log-commands.sh<span class="d">PreToolUse / Bash &mdash; logs all commands with timestamps</span></div></li>
+            <li><div>Design review agent<span class="d">Stop &mdash; auto-triggers 3-pass review on HTML files</span></div></li>
+            <li><div>macOS notification<span class="d">Stop &mdash; Glass sound + directory name in notification</span></div></li>
+          </ul>
+          <button class="copy-btn" onclick="toggleDrawer('hooks-drawer', this)">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy config
+          </button>
+          <div class="drawer" id="hooks-drawer">
+            <pre><span class="c">// Add to ~/.claude/settings.json under "hooks"</span>
+{
+  <span class="k">"PreToolUse"</span>: [
+    {
+      <span class="k">"matcher"</span>: <span class="s">"Bash"</span>,
+      <span class="k">"hooks"</span>: [
+        { <span class="k">"type"</span>: <span class="s">"command"</span>, <span class="k">"command"</span>: <span class="s">"~/.claude/hooks/block-dangerous.sh"</span> },
+        { <span class="k">"type"</span>: <span class="s">"command"</span>, <span class="k">"command"</span>: <span class="s">"~/.claude/hooks/log-commands.sh"</span> }
+      ]
+    },
+    {
+      <span class="k">"matcher"</span>: <span class="s">"Edit|Write"</span>,
+      <span class="k">"hooks"</span>: [
+        {
+          <span class="k">"type"</span>: <span class="s">"command"</span>,
+          <span class="k">"command"</span>: <span class="s">"jq -r '.tool_input.file_path // \"\"' | grep -qiE '(\\.env|\\.local|credentials|secrets)' &amp;&amp; echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"BLOCKED: sensitive file\"}}' || true"</span>
+        }
+      ]
+    }
+  ],
+  <span class="k">"Stop"</span>: [
+    {
+      <span class="k">"matcher"</span>: <span class="s">""</span>,
+      <span class="k">"hooks"</span>: [{
+        <span class="k">"type"</span>: <span class="s">"command"</span>,
+        <span class="k">"command"</span>: <span class="s">"DIR=$(basename \"$PWD\"); osascript -e \"display notification \\\"Done — $DIR\\\" with title \\\"Claude Code\\\" sound name \\\"Glass\\\"\""</span>
+      }]
+    }
+  ],
+  <span class="k">"SessionStart"</span>: [
+    {
+      <span class="k">"matcher"</span>: <span class="s">"compact"</span>,
+      <span class="k">"hooks"</span>: [{
+        <span class="k">"type"</span>: <span class="s">"command"</span>,
+        <span class="k">"command"</span>: <span class="s">"cat ~/.claude/CLAUDE.md | head -50 || true"</span>
+      }]
+    }
+  ]
+}</pre>
+          </div>
+        </div>
+
+        <!-- Skills Card -->
+        <div class="sc" id="skills-card">
+          <div class="sc-h"><div class="sc-title">Skills</div><div class="sc-count">6 global</div></div>
+          <div class="sc-desc">Reusable workflows invoked by slash command or auto-triggered by context.</div>
+          <ul class="sl">
+            <li><div>bzy-design<span class="d">House design system &mdash; type scale, spacing, orphan rules, boilerplate</span></div></li>
+            <li><div>design-review<span class="d">3-pass Apple-level review &mdash; screenshot, structure, spacing, fidelity</span></div></li>
+            <li><div>writing<span class="d">Blog articles and copywriting &mdash; professional, concise, narrative-driven</span></div></li>
+            <li><div>svg-precision<span class="d">Deterministic SVG generation with validation and rendering</span></div></li>
+            <li><div>svg-icon-generator<span class="d">Auto-activating for SVG icon work</span></div></li>
+            <li><div>remotion-best-practices<span class="d">Rules for Remotion video projects</span></div></li>
+          </ul>
+          <button class="copy-btn" onclick="toggleDrawer('skills-drawer', this)">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Starter SKILL.md
+          </button>
+          <div class="drawer" id="skills-drawer">
+            <pre><span class="c"># Save as ~/.claude/skills/your-skill/SKILL.md</span>
+
+---
+<span class="k">name</span>: <span class="s">design-review</span>
+<span class="k">description</span>: |
+  <span class="s">Full design review as a senior designer.</span>
+  <span class="s">Use when the user says "review", "check this",</span>
+  <span class="s">"how does this look", or "/review".</span>
+---
+
+You are a senior design reviewer. Run a 3-pass
+visual review on HTML deliverables.
+
+<span class="k">## Pass 1 — Structure &amp; Layout</span>
+- Container fills completely? No background bleed?
+- Content distributes well vertically?
+- No large unintentional empty zones?
+
+<span class="k">## Pass 2 — Spacing &amp; Alignment</span>
+- Consistent gaps, no cramped areas
+- Typography: readable sizes, clear hierarchy
+- Contrast: text readable on all backgrounds
+
+<span class="k">## Pass 3 — Visual Fidelity</span>
+- Colors, border-radius, font sizes, weights
+- No clipping, overflow, or content cutoff
+- No orphan words on any line
+
+<span class="k">## Output</span>
+<span class="s">**PASS**</span> or <span class="s">**FAIL**</span> with one-line per pass.
+If FAIL: list every issue with file path.</pre>
+          </div>
+        </div>
+
+        <!-- Subagents Card -->
+        <div class="sc" id="agents-card">
+          <div class="sc-h"><div class="sc-title">Subagents</div><div class="sc-count">1 active</div></div>
+          <div class="sc-desc">Specialized agents with isolated context windows. Run reviews and analysis without polluting the main session.</div>
+          <ul class="sl">
+            <li><div>design-reviewer<span class="d">Chrome screenshot &rarr; 3-pass visual QA &rarr; PASS/FAIL verdict. Runs on Sonnet.</span></div></li>
+          </ul>
+          <button class="copy-btn" onclick="toggleDrawer('agents-drawer', this)">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy agent
+          </button>
+          <div class="drawer" id="agents-drawer">
+            <pre><span class="c"># Save as ~/.claude/agents/design-reviewer.md</span>
+
+---
+<span class="k">name</span>: <span class="s">design-reviewer</span>
+<span class="k">description</span>: |
+  <span class="s">Runs 3-pass design review on HTML deliverables.</span>
+  <span class="s">Triggers on: "review this", "check this design",</span>
+  <span class="s">"how does this look", "is this ready".</span>
+<span class="k">model</span>: <span class="s">sonnet</span>
+<span class="k">tools</span>: <span class="s">Read, Bash, Glob</span>
+---
+
+You are a senior design reviewer. Run a rigorous
+3-pass visual review and return a structured verdict.
+
+<span class="k">## Pass 0 — Screenshot</span>
+Take a headless Chrome screenshot:
+<span class="s">"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"</span> \
+  --headless --disable-gpu \
+  --screenshot="/tmp/review-$(date +%s).png" \
+  --window-size=1920,1080 \
+  --force-device-scale-factor=2 \
+  --hide-scrollbars "{url}"
+
+Read the screenshot. All passes reference what
+you actually SEE, not what you assume from code.
+
+<span class="k">## Output</span>
+<span class="s">**Verdict: PASS**</span> or <span class="s">**Verdict: FAIL**</span>
+One-line summary per pass.
+If FAIL: specific issues with file paths.</pre>
+          </div>
+        </div>
+
+        <!-- MCP Card -->
+        <div class="sc" id="mcp-card">
+          <div class="sc-h"><div class="sc-title">MCP Servers</div><div class="sc-count">3 custom</div></div>
+          <div class="sc-desc">External tool integrations. Kept lean &mdash; each server adds token overhead to every turn.</div>
+          <ul class="sl">
+            <li><div>obsidian<span class="d">Personal notes vault &mdash; research, references, client briefs</span></div></li>
+            <li><div>wiki<span class="d">AI research wiki &mdash; maintained via /research skill</span></div></li>
+            <li><div>driftgrid<span class="d">Custom MCP for the design iteration platform</span></div></li>
+          </ul>
+          <button class="copy-btn" onclick="toggleDrawer('mcp-drawer', this)">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy config
+          </button>
+          <div class="drawer" id="mcp-drawer">
+            <pre><span class="c">// Add to ~/.claude/settings.json under "mcpServers"</span>
+
+{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"obsidian"</span>: {
+      <span class="k">"command"</span>: <span class="s">"npx"</span>,
+      <span class="k">"args"</span>: [<span class="s">"-y"</span>, <span class="s">"mcp-obsidian"</span>, <span class="s">"/path/to/vault"</span>]
+    }
+  }
+}
+
+<span class="c">// Keep it lean. Each tool ≈ 200 tokens of overhead.</span>
+<span class="c">// 3-5 custom MCPs is the sweet spot.</span>
+<span class="c">// System MCPs (Figma, Preview) use deferred loading.</span></pre>
+          </div>
+        </div>
+
+        <!-- Scheduled Tasks Card -->
+        <div class="sc" id="tasks-card">
+          <div class="sc-h"><div class="sc-title">Scheduled Tasks</div><div class="sc-count">2 daily</div></div>
+          <div class="sc-desc">Automated agents that run on schedule. Maintenance and research without manual triggering.</div>
+          <ul class="sl">
+            <li><div>daily-project-tidy<span class="d">Memory validation, plan archival, index checks, project status sweep</span></div></li>
+            <li><div>agent-workflow-optimization<span class="d">Web research + daily recommendations &mdash; this page is the output</span></div></li>
+          </ul>
+          <button class="copy-btn" onclick="toggleDrawer('tasks-drawer', this)">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Starter task
+          </button>
+          <div class="drawer" id="tasks-drawer">
+            <pre><span class="c"># Create via: /schedule</span>
+<span class="c"># Or save as ~/.claude/scheduled-tasks/my-task/SKILL.md</span>
+
+---
+<span class="k">name</span>: <span class="s">daily-project-tidy</span>
+<span class="k">description</span>: <span class="s">Daily context maintenance and project status sweep</span>
+---
+
+You are a maintenance agent. Your job is to keep
+the context architecture clean.
+
+<span class="k">## Tasks</span>
+
+1. <span class="s">MEMORY CHECK</span> — Read every .md file in
+   ~/.claude/projects/*/memory/. Flag duplicates.
+
+2. <span class="s">PLAN CLEANUP</span> — Archive plans older than
+   14 days that aren't referenced in MEMORY.md.
+
+3. <span class="s">INDEX VALIDATION</span> — Verify all file paths
+   in MEMORY.md actually exist.
+
+4. <span class="s">PROJECT STATUS SWEEP</span> — For each project:
+   git log, CLAUDE.md, next steps, resume command.
+
+5. <span class="s">REPORT</span> — Append to maintenance-log.md.</pre>
+          </div>
+        </div>
+
+        <!-- Memory Card -->
+        <div class="sc" id="memory-card">
+          <div class="sc-h"><div class="sc-title">Memory</div><div class="sc-count">12 files</div></div>
+          <div class="sc-desc">Persistent, file-based memory that compounds across conversations. Indexed by MEMORY.md.</div>
+          <ul class="sl">
+            <li><div>Project memories<span class="d">6 files &mdash; DriftGrid, RecovryAI, WanderPins, BZY Finance, Tope</span></div></li>
+            <li><div>Feedback memories<span class="d">5 files &mdash; platform rules, OTA safety, .env protection</span></div></li>
+            <li><div>Reference memories<span class="d">1 file &mdash; external resource pointers</span></div></li>
+          </ul>
+          <button class="copy-btn" onclick="toggleDrawer('memory-drawer', this)">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Memory pattern
+          </button>
+          <div class="drawer" id="memory-drawer">
+            <pre><span class="c"># ~/.claude/projects/{scope}/memory/MEMORY.md</span>
+<span class="c"># This is the INDEX — one line per memory file.</span>
+
+# Project Memory
+
+## Projects
+- [Project A status](project_a.md) — what's active
+- [Project B status](project_b.md) — what's next
+
+## Feedback
+- [Don't mock the DB](feedback_testing.md) — use real DB
+- [No trailing summaries](feedback_terse.md) — user preference
+
+<span class="c"># Each memory file has this frontmatter:</span>
+
+---
+<span class="k">name</span>: <span class="s">feedback_testing</span>
+<span class="k">description</span>: <span class="s">Integration tests must hit real DB</span>
+<span class="k">type</span>: <span class="s">feedback</span>
+---
+
+Don't mock the database in integration tests.
+<span class="k">**Why:**</span> Prior incident where mock/prod divergence
+masked a broken migration.
+<span class="k">**How to apply:**</span> All test files under /tests/
+must use the real database connection.</pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PRINCIPLES -->
+    <section>
+      <div class="sh">
+        <div class="label a">Why It Works</div>
+        <h2>Principles</h2>
+      </div>
+      <div class="principles">
+        <div class="pr"><div class="pr-t">Hooks over instructions</div><div class="pr-d">CLAUDE.md rules are suggestions. Hooks are law. Anything that must happen every time gets a hook.</div></div>
+        <div class="pr"><div class="pr-t">Context is a budget</div><div class="pr-d">Every token in context is a token not available for reasoning. Skills load on demand. Subagents get isolated windows.</div></div>
+        <div class="pr"><div class="pr-t">Sessions compound</div><div class="pr-d">The file-back rule: every session updates DESIGN.md, CLAUDE.md, or MEMORY.md. The next session starts smarter.</div></div>
+        <div class="pr"><div class="pr-t">Separate concerns</div><div class="pr-d">CLAUDE.md is how to build. DESIGN.md is how it looks. Skills are how to do specific things. They never overlap.</div></div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- STEAL THIS -->
+    <section>
+      <div class="sh">
+        <div class="label a">Get Started</div>
+        <h2>Steal This</h2>
+      </div>
+
+      <div class="prompts">
+        <div class="prompt-card">
+          <div class="prompt-card-header">
+            <div>
+              <div class="prompt-card-title">Set up a design review system</div>
+              <div class="prompt-card-desc">Creates the skill, subagent, and Stop hook so every HTML file gets reviewed before you see it.</div>
+            </div>
+          </div>
+          <div class="prompt-code" id="p1">Create a design review system for my Claude Code setup:
+
+1. Create a skill at ~/.claude/skills/design-review/SKILL.md that defines a 3-pass visual review process (structure, spacing, fidelity) with headless Chrome screenshots as ground truth.
+
+2. Create a subagent at ~/.claude/agents/design-reviewer.md that runs the review in an isolated context window with PASS/FAIL verdicts.
+
+3. Add a Stop hook to ~/.claude/settings.json that auto-triggers the review when HTML files were modified in the session.
+
+4. Add a macOS notification hook on Stop so I know when work is done.<button class="prompt-copy" onclick="copyPrompt('p1', this)">Copy</button></div>
+        </div>
+
+        <div class="prompt-card">
+          <div class="prompt-card-header">
+            <div>
+              <div class="prompt-card-title">Bootstrap a design system skill</div>
+              <div class="prompt-card-desc">Encodes your personal design language into a reusable skill that bootstraps every new project.</div>
+            </div>
+          </div>
+          <div class="prompt-code" id="p2">Create a design system skill at ~/.claude/skills/my-design/SKILL.md that encodes my house style:
+
+- Typography: [your font], with a graduated type scale from 14px to 56px
+- Spacing: generous margins (120-160px on 1920px canvases), section padding 80-120px
+- Colors: near-black background, near-white text, one accent color per project
+- Layout: single HTML file with embedded CSS, CSS custom properties for all tokens
+- Include a boilerplate HTML template with Google Fonts import and :root variables
+
+The skill should check for a project DESIGN.md first and let it override any defaults. If no DESIGN.md exists, use house defaults and generate one.<button class="prompt-copy" onclick="copyPrompt('p2', this)">Copy</button></div>
+        </div>
+
+        <div class="prompt-card">
+          <div class="prompt-card-header">
+            <div>
+              <div class="prompt-card-title">Add safety hooks</div>
+              <div class="prompt-card-desc">Block dangerous commands, protect sensitive files, and log everything. The foundation of any agent setup.</div>
+            </div>
+          </div>
+          <div class="prompt-code" id="p3">Set up safety hooks in my ~/.claude/settings.json:
+
+1. PreToolUse hook on Bash that blocks: rm -rf, git reset --hard, git push --force, git checkout ., DROP TABLE, and curl|sh patterns.
+
+2. PreToolUse hook on Edit|Write that denies changes to .env, .env.local, credentials, and secrets files.
+
+3. PreToolUse hook on Bash that logs every command to ~/.claude/command-log.txt with ISO timestamps.
+
+4. SessionStart hook on "compact" that re-injects the first 50 lines of CLAUDE.md after context compaction.
+
+Create the hook scripts in ~/.claude/hooks/ and wire them in settings.json.<button class="prompt-copy" onclick="copyPrompt('p3', this)">Copy</button></div>
+        </div>
+
+        <div class="prompt-card">
+          <div class="prompt-card-header">
+            <div>
+              <div class="prompt-card-title">Set up daily maintenance</div>
+              <div class="prompt-card-desc">A scheduled agent that validates memory, archives stale plans, and sweeps project status every day.</div>
+            </div>
+          </div>
+          <div class="prompt-code" id="p4">Create a daily maintenance scheduled task using /schedule that:
+
+1. Reads every memory file in ~/.claude/projects/*/memory/ and flags any content that's duplicated in a project-level CLAUDE.md or DESIGN.md.
+
+2. Archives any plan in ~/.claude/plans/ that hasn't been modified in 14+ days and isn't referenced in MEMORY.md.
+
+3. Validates all file paths in MEMORY.md actually exist. Flags broken references.
+
+4. For each project directory: runs git log --oneline --since="7 days ago", reads CLAUDE.md for context, and summarizes activity level + next steps.
+
+5. Appends findings to ~/.claude/maintenance-log.md.<button class="prompt-copy" onclick="copyPrompt('p4', this)">Copy</button></div>
+        </div>
+
+        <div class="prompt-card">
+          <div class="prompt-card-header">
+            <div>
+              <div class="prompt-card-title">Create the context architecture</div>
+              <div class="prompt-card-desc">Set up the 3-layer CLAUDE.md / DESIGN.md / Skills separation that keeps every session focused.</div>
+            </div>
+          </div>
+          <div class="prompt-code" id="p5">Help me set up a 3-layer context architecture for my Claude Code projects:
+
+Layer 0 — ~/.claude/CLAUDE.md: Global rules that apply to every session. Keep it under 200 lines. Include: who I am, communication preferences, code philosophy, and any mandatory review processes.
+
+Layer 1 — project/CLAUDE.md: Project-specific build instructions. Include: tech stack, deployment config, dependencies, project structure, and how to run things.
+
+Layer 2 — project/DESIGN.md: Visual language for design projects. Include: colors (with CSS custom property names), typography (font, scale, weights), spacing system, and component patterns.
+
+Also create a MEMORY.md index at ~/.claude/projects/-Users-{me}/memory/MEMORY.md to track cross-project context.
+
+The rule: CLAUDE.md is how to build, DESIGN.md is how it looks, Skills are how to do specific things. They never overlap.<button class="prompt-copy" onclick="copyPrompt('p5', this)">Copy</button></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- OPTIMIZATION LOG -->
+    <section>
+      <div class="sh">
+        <div class="label a">Changelog</div>
+        <h2>Optimization Log</h2>
+      </div>
+
+      <div class="tl">
+        <div class="day">
+          <div class="day-date">April 6, 2026</div>
+          <div class="day-sum">macOS notifications for CMUX sessions, BZY Design skill created, DESIGN.md priority rule, Ultraplan identified.</div>
+          <div class="items">
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">macOS Stop notification hook</div><div class="id">Glass sound + notification with working directory name for CMUX session identification.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">BZY Design global skill</div><div class="id">House design system as a reusable skill &mdash; type scale, spacing, orphan rules, HTML boilerplate.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">DESIGN.md priority rule</div><div class="id">Skill reads project DESIGN.md first &mdash; client tokens override house defaults.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">Orphaned auto-screenshot.sh deleted</div><div class="id">Unwired from settings.json after Stop agent consolidation.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot pending"></div><div class="ib"><div class="it">Ultraplan for multi-deliverable projects</div><div class="id">Cloud-based planning with Opus. Use --ultraplan on next multi-page project.</div></div><div class="tag pending">Pending</div></div>
+            <div class="item"><div class="dot pending"></div><div class="ib"><div class="it">Extract Style Copy Loop into skill</div><div class="id">Move ~50 lines from CLAUDE.md into a dedicated skill to save context.</div></div><div class="tag pending">Pending</div></div>
+          </div>
+        </div>
+        <div class="day">
+          <div class="day-date">April 5, 2026</div>
+          <div class="day-sum">Design-reviewer subagent created, Stop agent hook wired, auto-screenshot consolidated.</div>
+          <div class="items">
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">Design-reviewer subagent</div><div class="id">3-pass review with Chrome screenshots and PASS/FAIL verdicts in isolated context.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">Stop agent hook for auto-review</div><div class="id">Spawns design-reviewer on Stop if HTML files were modified in session.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">Auto-screenshot consolidated</div><div class="id">PostToolUse hook removed. Screenshots handled by design-reviewer subagent.</div></div><div class="tag done">Done</div></div>
+          </div>
+        </div>
+        <div class="day">
+          <div class="day-date">April 4, 2026</div>
+          <div class="day-sum">Hooks suite went live. MCP overhead investigated and cleared.</div>
+          <div class="items">
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">Hooks suite implemented</div><div class="id">5 scripts across PreToolUse, PostToolUse, SessionStart.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">MCP token overhead audit</div><div class="id">3 custom MCPs confirmed lean. Duplicate Figma plugin disabled.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot pending"></div><div class="ib"><div class="it">Vercel deploy skill</div><div class="id">Official vercel-labs/agent-skills package.</div></div><div class="tag pending">Pending</div></div>
+            <div class="item"><div class="dot pending"></div><div class="ib"><div class="it">Skill description optimization</div><div class="id">svg-icon-generator and writing need trigger phrases.</div></div><div class="tag pending">Pending</div></div>
+          </div>
+        </div>
+        <div class="day">
+          <div class="day-date">April 3, 2026</div>
+          <div class="day-sum">Specific hook implementations detailed. BRIEF.md pattern proposed.</div>
+          <div class="items">
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">Hook implementations specified</div><div class="id">Detailed JSON for notification, file blocker, post-compaction reinject.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot watching"></div><div class="ib"><div class="it">BRIEF.md pattern</div><div class="id">10-line deliverable brief. Deprioritized after Ultraplan.</div></div><div class="tag watching">Watching</div></div>
+          </div>
+        </div>
+        <div class="day">
+          <div class="day-date">April 2, 2026</div>
+          <div class="day-sum">First audit. Zero hooks, zero automation. Three opportunities identified.</div>
+          <div class="items">
+            <div class="item"><div class="dot done"></div><div class="ib"><div class="it">Initial workspace audit</div><div class="id">Baseline: 0 hooks, 3 skills, clean memory.</div></div><div class="tag done">Done</div></div>
+            <div class="item"><div class="dot watching"></div><div class="ib"><div class="it">Preview MCP over headless Chrome</div><div class="id">More integrated browser preview with DOM inspection.</div></div><div class="tag watching">Watching</div></div>
+            <div class="item"><div class="dot pending"></div><div class="ib"><div class="it">Deploy skill</div><div class="id">Superseded by Vercel's official agent-skills package.</div></div><div class="tag pending">Pending</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background: var(--accent)"></div>Shipped</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--muted)"></div>Pending</div>
+        <div class="legend-item"><div class="legend-dot" style="background: #7A7A3A"></div>Watching</div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Updated April 6, 2026</span>
+      <span><a href="https://bzy.design">BZY Design</a></span>
+    </footer>
+
+  </div>
+
+  <script>
+    function toggleDrawer(id, btn) {
+      const drawer = document.getElementById(id);
+      const isOpen = drawer.classList.contains('open');
+
+      // Close all other drawers
+      document.querySelectorAll('.drawer.open').forEach(d => {
+        if (d.id !== id) d.classList.remove('open');
+      });
+      document.querySelectorAll('.copy-btn.copied').forEach(b => {
+        if (b !== btn) { b.classList.remove('copied'); b.querySelector('svg + *') || (b.lastChild.textContent = b.dataset.original || btn.textContent); }
+      });
+
+      if (isOpen) {
+        drawer.classList.remove('open');
+        btn.classList.remove('copied');
+      } else {
+        drawer.classList.add('open');
+        // Copy the plain text content
+        const pre = drawer.querySelector('pre');
+        const text = pre.textContent;
+        navigator.clipboard.writeText(text).then(() => {
+          btn.classList.add('copied');
+          const svgHTML = btn.querySelector('svg').outerHTML;
+          const originalText = btn.textContent.trim();
+          btn.innerHTML = svgHTML + ' Copied';
+          setTimeout(() => {
+            btn.innerHTML = svgHTML + ' ' + originalText;
+            btn.classList.remove('copied');
+          }, 2000);
+        });
+      }
+    }
+
+    function copyPrompt(id, btn) {
+      const el = document.getElementById(id);
+      // Get text without the button text
+      const text = el.textContent.replace(/Copy$/, '').trim();
+      navigator.clipboard.writeText(text).then(() => {
+        btn.classList.add('copied');
+        btn.textContent = 'Copied';
+        setTimeout(() => {
+          btn.classList.remove('copied');
+          btn.textContent = 'Copy';
+        }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
